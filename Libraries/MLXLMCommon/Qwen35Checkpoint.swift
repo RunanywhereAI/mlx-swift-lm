@@ -86,6 +86,11 @@ package struct Qwen35CheckpointPolicy: Sendable {
                 .replacePrefix("model", with: "language_model.model"),
                 .replacePrefix("lm_head", with: "language_model.lm_head"),
             ]
+            // Checkpoints saved from the bare `Qwen3_5Model` (the pplx deciders)
+            // drop the inner `model.` level.
+            rules += ["embed_tokens", "layers", "norm"].map {
+                .replacePrefix("language_model.\($0)", with: "language_model.model.\($0)")
+            }
         }
         let selected = try mtpComponent.excluding(from: checkpoint)
         return try selected.mapNames(using: .init(rules))

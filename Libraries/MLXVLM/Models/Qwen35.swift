@@ -1201,7 +1201,8 @@ public enum Qwen35Language {
             cache: [KVCache?]? = nil,
             positionIds: MLXArray? = nil,
             applyFinalNorm: Bool = true,
-            checkpointAfter: Int? = nil
+            checkpointAfter: Int? = nil,
+            fullAttention: FullAttentionMode = .causal
         ) -> MLXArray {
             forward(
                 inputs,
@@ -1210,6 +1211,7 @@ public enum Qwen35Language {
                 positionIds: positionIds,
                 applyFinalNorm: applyFinalNorm,
                 checkpointAfter: checkpointAfter,
+                fullAttention: fullAttention,
                 useCompiledDecode: true)
         }
 
@@ -1220,9 +1222,10 @@ public enum Qwen35Language {
             positionIds: MLXArray? = nil,
             applyFinalNorm: Bool = true,
             checkpointAfter: Int? = nil,
+            fullAttention: FullAttentionMode = .causal,
             useCompiledDecode: Bool = true
         ) -> MLXArray {
-            if useCompiledDecode, type(of: self) == Model.self, !training,
+            if useCompiledDecode, fullAttention == .causal, type(of: self) == Model.self, !training,
                 inputsEmbeds == nil, applyFinalNorm, checkpointAfter == nil,
                 inputs.dim(0) == 1, inputs.dim(1) == 1, let cache,
                 let step = decodeStep(inputs, cache, positionIds: positionIds)
@@ -1243,7 +1246,7 @@ public enum Qwen35Language {
             }
 
             let faMask: MLXArray?
-            if let faIdx {
+            if fullAttention == .causal, let faIdx {
                 let faMaskMode = createAttentionMask(
                     h: hiddenStates, cache: cacheArray?[faIdx], returnArray: true)
                 if case .array(let arrayMask) = faMaskMode {
@@ -2073,6 +2076,32 @@ extension Qwen35: ModelComponentsProviding {
     }
 
     public var onDemandComponents: [AnyOnDemandComponent] { [onDemandVision] }
+}
+
+extension Qwen35 {
+    /// Final-norm hidden states for every position of `input`, in one
+    /// uncached forward pass with the vision tower merged in.
+    ///
+    /// For readout heads that score positions directly instead of sampling
+    /// from the vocabulary head.
+    public func hiddenStates(
+        for input: LMInput, fullAttention: FullAttentionMode
+    ) throws -> MLXArray {
+        let inputIds =
+            input.text.tokens.ndim == 1 ? input.text.tokens[.newAxis, 0...] : input.text.tokens
+        let (_, imageFrames, videoFrames, inputEmbeddings) = try visionInputEmbeddings(input)
+        let (positionIds, _) = Qwen3VLLanguage.getRopeIndex(
+            inputIds: inputIds,
+            imageGridTHW: imageFrames,
+            videoGridTHW: videoFrames,
+            spatialMergeSize: config.visionConfiguration.spatialMergeSize,
+            imageTokenId: config.imageTokenId,
+            videoTokenId: config.videoTokenId,
+            visionStartTokenId: config.visionStartTokenId)
+        return languageModel.model(
+            inputIds, inputsEmbeds: inputEmbeddings, cache: nil, positionIds: positionIds,
+            fullAttention: fullAttention)
+    }
 }
 
 extension Qwen35: SpeculativeCacheRewindModel {

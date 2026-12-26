@@ -131,7 +131,7 @@ public class MediaProcesingTests: XCTestCase {
     // MARK: - VideoProcessing Option Tests
 
     func testAsyncFrameProcessingRendersReducedFramesWithSamplingBudget() async throws {
-        actor FrameProcessor {
+        final class FrameProcessor {
             var budgets = [Int]()
 
             func process(_ frame: VideoFrame, count: Int) throws -> VideoFrame {
@@ -159,9 +159,9 @@ public class MediaProcesingTests: XCTestCase {
             let sampled = try await MediaProcessing.asProcessedSequence(
                 video, processing: .init(targetFrames: 3),
                 frameProcessing: { frame, count in
-                    try await processor.process(frame, count: count)
+                    try processor.process(frame, count: count)
                 })
-            let budgets = await processor.budgets
+            let budgets = processor.budgets
             XCTAssertEqual(budgets, Array(repeating: count, count: count))
             XCTAssertEqual(sampled.frames.count, count)
             XCTAssertEqual(sampled.timestamps.count, count)

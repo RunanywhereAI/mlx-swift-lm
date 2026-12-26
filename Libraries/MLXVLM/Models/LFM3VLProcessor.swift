@@ -136,7 +136,7 @@ struct LFM3VLProcessor: UserInputProcessor {
                     return Double(max(Int(seconds * v.fps), v.minFrames)) / seconds
                 }, maxFrames: v.maxFrames,
                 frameProcessing: { frame, count in
-                    try await frameProcessor.process(frame, count: count)
+                    try frameProcessor.process(frame, count: count)
                 })
             let (pixels, grid) = try QwenVL.patchify(
                 images: sampled.frames, mergeSize: c.mergeSize,
@@ -249,7 +249,9 @@ struct LFM3VLProcessor: UserInputProcessor {
             std: (c.std[0], c.std[1], c.std[2]))
     }
 
-    private actor VideoFrameProcessor {
+    /// Frames arrive one at a time, so this needs no isolation. Upstream uses an actor,
+    /// which needs the `Sendable` video frames that 3.33.0 does not have.
+    private final class VideoFrameProcessor {
         let config: LFM3VLProcessorConfiguration
         let processing: UserInput.Processing
         var size: CGSize?

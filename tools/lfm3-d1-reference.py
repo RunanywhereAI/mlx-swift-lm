@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write LiquidAI's own answers for d1-2B, which LFM3RealModelTests compares with ours.
 
-Requires torch, torchvision, pillow and transformers>=5.19.
+Requires torch, torchvision, pillow and transformers==5.19.0.
 Usage: python tools/lfm3-d1-reference.py <output.json>
 The model and its Python code are pinned. It runs on the CPU in float32.
 """

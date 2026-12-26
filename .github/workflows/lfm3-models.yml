@@ -22,7 +22,7 @@ jobs:
       - name: Run LiquidAI's code
         run: |
           pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-          pip install "transformers>=5.19" pillow accelerate
+          pip install transformers==5.19.0 pillow
           python tools/lfm3-d1-reference.py d1-reference.json
       - uses: actions/upload-artifact@v5
         with:

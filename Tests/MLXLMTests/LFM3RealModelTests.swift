@@ -106,9 +106,9 @@ final class LFM3RealModelTests: XCTestCase {
             let expected = item.orderedProbabilities
             print("d1 \(item.id): \(answer.probabilities) reference \(expected)")
             XCTAssertEqual(answer.probabilities.count, expected.count)
-            // The checkpoint here is 8-bit and the reference float32.
+            // The checkpoint here is 8-bit and the reference float32: 0.007 apart at most.
             for (value, wanted) in zip(answer.probabilities, expected) {
-                XCTAssertEqual(value, wanted, accuracy: 0.08, item.id)
+                XCTAssertEqual(value, wanted, accuracy: 0.02, item.id)
             }
         }
     }

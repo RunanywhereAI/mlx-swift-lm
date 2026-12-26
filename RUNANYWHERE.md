@@ -35,6 +35,10 @@ needs a plain version, and the range cannot meet an upstream patch release.
 
 1. Branch `runanywhere-<version>` from the upstream tag.
 2. Re-apply the additions above and drop anything upstream now has.
-3. Wait for the `RunAnywhere tests` workflow on the branch to pass.
+3. Wait for the `RunAnywhere tests` workflow on the branch. On 3.33.0 three tests fail
+   on the GitHub runner by tiny rounding differences, with or without our changes:
+   two bfloat16 tests in `DeepseekV3RoutingTests` and
+   `LFM3Tests.testRotaryFactorsAndLongOffsets`. The branch
+   `runanywhere-baseline-3.33.0` is plain upstream and shows the same failures.
 4. Run a real Bonsai 1-bit model, Maple and one decision model.
 5. Tag, then move the pin in `runanywhere-sdks`.

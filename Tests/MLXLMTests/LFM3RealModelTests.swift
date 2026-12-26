@@ -116,23 +116,29 @@ final class LFM3RealModelTests: XCTestCase {
     func testOmniAnswersFromTextAndImage() async throws {
         let container = try await VLMModelFactory.shared.loadContainer(
             from: path("LFM3_OMNI_MODEL_PATH"), using: HubTokenizerLoader())
+        let capital = try await answer(
+            UserInput(prompt: "What is the capital of France? Answer with one word."),
+            from: container)
+        XCTAssertTrue(capital.lowercased().contains("paris"), capital)
+
         let red = CIImage(color: .red).cropped(to: CGRect(x: 0, y: 0, width: 256, height: 256))
-        let requests: [(input: UserInput, expected: String)] = [
-            (UserInput(prompt: "What is the capital of France? Answer with one word."), "paris"),
-            (
-                UserInput(
-                    prompt: "What color is this image? Answer with one word.",
-                    images: [.ciImage(red)]), "red"
-            ),
-        ]
-        for (input, expected) in requests {
-            let prepared = try await container.prepare(input: input)
-            let stream = try await container.generate(
-                input: prepared, parameters: GenerateParameters(maxTokens: 256, temperature: 0))
-            var text = ""
-            for await event in stream { text += event.chunk ?? "" }
-            print("omni: \(text)")
-            XCTAssertTrue(text.lowercased().contains(expected), text)
-        }
+        let color = try await answer(
+            UserInput(
+                prompt: "What color is this image? Answer with one word.",
+                images: [.ciImage(red)]),
+            from: container)
+        XCTAssertTrue(color.lowercased().contains("red"), color)
+    }
+
+    private func answer(
+        _ input: sending UserInput, from container: ModelContainer
+    ) async throws -> String {
+        let prepared = try await container.prepare(input: input)
+        let stream = try await container.generate(
+            input: prepared, parameters: GenerateParameters(maxTokens: 256, temperature: 0))
+        var text = ""
+        for await event in stream { text += event.chunk ?? "" }
+        print("omni: \(text)")
+        return text
     }
 }

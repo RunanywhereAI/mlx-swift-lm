@@ -1,17 +1,40 @@
 # RunAnywhere mlx-swift-lm fork
 
-This fork tracks canonical `ml-explore/mlx-swift-lm`. It exists for two narrow
-reasons:
+This fork follows the stable releases of `ml-explore/mlx-swift-lm` and adds the
+models the RunAnywhere SDK needs that upstream does not have. It depends on
+`ml-explore/mlx-swift` directly: upstream MLX now has the 1-bit quantization the
+PrismML Bonsai models use, so there is no RunAnywhere build of MLX any more.
 
-1. all transitive packages must resolve RunAnywhere's `mlx-swift` runtime so
-   PrismML Bonsai 1-bit kernels are never silently replaced by upstream; and
-2. DeepGrove Maple Preview needs a native Swift model implementation.
+## What this fork adds on top of upstream 3.33.0
 
-The Maple graph is a Swift port of the MIT-licensed reference in
-`deepgrove-ai/mlx-lm-deepgrove`; its fused Python/Metal decode kernels are not
-copied. The portable graph preserves the trained forward pass and checkpoint
-layout while keeping the first release easy to audit against stock MLX ops.
+- **Maple** (`maple`): a Swift port of the MIT-licensed reference in
+  `deepgrove-ai/mlx-lm-deepgrove`, on stock MLX operations.
+- **Decision models**: the shared request and answer types in
+  `MLXLMCommon/Decision`, the Clef joint head and the pplx deciders on Qwen3.5,
+  D1 3B on LFM2-VL, D1 Omni, and the GLiNER classifier.
+- **Qwen3.5-VL hooks for the deciders**: bidirectional attention, hidden states,
+  and checkpoints saved from the bare `Qwen3_5Model`.
+- **Recursive Flint** (`flint-int4`) with GLM-style tool calls.
 
-Release tag `3.31.5` is RunAnywhere-local bookkeeping based on canonical main
-after upstream `3.31.4`. Maple starts with the portable stock-MLX graph; fused
-decode kernels may be added only after bitwise/coherence tests prove parity.
+## What was dropped when moving to 3.33.0
+
+- The LFM2-VL image token fix: upstream has the same fix.
+- The loader overload that took a list of weight files: upstream's loader already
+  skips files that are not part of the model.
+- LFM3 Omni and d1-2B: upstream has its own LFM3 and LFM3-VL, and the port has to
+  be rewritten on top of them. The original is on `siddhesh/lfm3-mlx`.
+
+## Tags
+
+Upstream tags and older RunAnywhere tags (`3.31.5` to `3.31.14`) are never moved.
+New tags take the upstream minor version and a patch number from 100 up, so
+`3.33.100` is the first RunAnywhere tag on upstream 3.33.0. SwiftPM's `exact:`
+needs a plain version, and the range cannot meet an upstream patch release.
+
+## Moving to a newer upstream release
+
+1. Branch `runanywhere-<version>` from the upstream tag.
+2. Re-apply the additions above and drop anything upstream now has.
+3. Wait for the `RunAnywhere tests` workflow on the branch to pass.
+4. Run a real Bonsai 1-bit model, Maple and one decision model.
+5. Tag, then move the pin in `runanywhere-sdks`.

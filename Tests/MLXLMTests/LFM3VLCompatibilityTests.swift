@@ -1,4 +1,5 @@
 import Foundation
+import MLX
 import MLXLMCommon
 import XCTest
 
@@ -66,6 +67,33 @@ final class LFM3VLCompatibilityTests: XCTestCase {
         let model: any BaseLanguageModel = LFM3VL(try configuration())
         XCTAssertThrowsError(try model.validate(tokenizer: ProbeTokenizer(wrongImageID: true)))
         XCTAssertThrowsError(try model.validate(tokenizer: ProbeTokenizer(splitVideoToken: true)))
+    }
+
+    func testOmniSpeechModulesAreNotLoaded() throws {
+        let one = MLXArray(1)
+        let checkpoint = ModelCheckpoint(weights: [
+            "audio_tower.lfm.layers.0.weight": one, "audio_projector.linear_1.weight": one,
+            "codebook_embedding.weight": one, "depth_decoder.mask_embedding": one,
+            "vision_tower.norm.weight": one, "language_model.model.embed_tokens.weight": one,
+        ])
+        let prepared = try LFM3VL(try configuration()).prepareCheckpoint(checkpoint)
+        XCTAssertEqual(
+            prepared.weights.keys.sorted(),
+            ["language_model.model.embed_tokens.weight", "vision_tower.norm.weight"])
+    }
+
+    func testD1ConfigurationNeedsWholePromptAttention() throws {
+        func decode(_ attention: String) throws -> LFM3D1Configuration {
+            let json = """
+                {"auto_map": {"AutoModel": "modeling_d1_lfm3_vl.D1Model"},
+                 "d1_attention": "\(attention)", "d1_codes": 2}
+                """
+            return try JSONDecoder().decode(LFM3D1Configuration.self, from: Data(json.utf8))
+        }
+        let format = try decode("set").promptFormat
+        XCTAssertEqual(format.lead, "<think></think>")
+        XCTAssertTrue(format.usesLetterPairs)
+        XCTAssertThrowsError(try decode("causal"))
     }
 
     func testNestedTextConfigurationUsesSharedValidation() {

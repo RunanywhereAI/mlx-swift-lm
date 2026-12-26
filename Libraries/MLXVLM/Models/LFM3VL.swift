@@ -205,9 +205,19 @@ final class LFM3VL: Module, LanguageModel, KVCacheDimensionProvider, LoRAModel {
         return .logits(.init(logits: logits))
     }
 
+    /// LFM3 Omni is this model plus speech input and output, which this port leaves out.
+    private static let omniSpeechModules: Set = [
+        "audio_tower", "audio_projector", "codebook_embedding", "depth_decoder",
+    ]
+
     func prepareCheckpoint(_ checkpoint: ModelCheckpoint) throws -> ModelCheckpoint {
         var checkpoint = try checkpoint.mapNames { name in
             var name = name.hasPrefix("model.") ? String(name.dropFirst(6)) : name
+            if let root = name.split(separator: ".").first,
+                Self.omniSpeechModules.contains(String(root))
+            {
+                return nil
+            }
             if name.hasPrefix("language_model."), name != "language_model.model",
                 name != "language_model.lm_head", !name.hasPrefix("language_model.model."),
                 !name.hasPrefix("language_model.lm_head.")

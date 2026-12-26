@@ -4,7 +4,7 @@ name: RunAnywhere tests
 # unit tests for our branches on a GitHub runner.
 on:
   push:
-    branches: ["runanywhere-*"]
+    branches: ["runanywhere-*", "feat/*"]
   workflow_dispatch:
 
 permissions:

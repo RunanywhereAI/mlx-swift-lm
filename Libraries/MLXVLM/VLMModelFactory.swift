@@ -108,6 +108,8 @@ public enum VLMTypeRegistry {
         "pixtral": create(PixtralConfiguration.self, PixtralVLM.init),
         "mistral3": create(Mistral3VLMConfiguration.self, Mistral3VLM.init),
         "lfm3_vl": create(LFM3VLConfiguration.self, LFM3VL.init),
+        // Text, image and video input. The speech modules are not loaded.
+        "lfm3_omni": create(LFM3VLConfiguration.self, LFM3VL.init),
         "lfm2_vl": create(LFM2VLConfiguration.self, LFM2VL.init),
         "d1_omni": create(D1OmniConfiguration.self, D1Omni.init),
         "lfm2-vl": create(LFM2VLConfiguration.self, LFM2VL.init),
@@ -155,6 +157,7 @@ public enum VLMProcessorTypeRegistry {
         "Mistral3Processor": create(
             Mistral3VLMProcessorConfiguration.self, Mistral3VLMProcessor.init),
         "Lfm3VlProcessor": create(LFM3VLProcessorConfiguration.self, LFM3VLProcessor.init),
+        "Lfm3OmniProcessor": create(LFM3VLProcessorConfiguration.self, LFM3VLProcessor.init),
         "Lfm2VlProcessor": create(
             LFM2VLProcessorConfiguration.self, LFM2VLProcessor.init),
         "Glm46VProcessor": create(

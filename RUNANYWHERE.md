@@ -15,6 +15,12 @@ PrismML Bonsai models use, so there is no RunAnywhere build of MLX any more.
 - **Qwen3.5-VL hooks for the deciders**: bidirectional attention, hidden states,
   checkpoints saved from the bare `Qwen3_5Model`, and a loader that skips the
   decider's readout tensor.
+- **LFM3-VL** (`lfm3_vl`): backport of upstream #781. Drop it when a stable release
+  has it.
+- **LFM3 Omni** (`lfm3_omni`): text, image and video input on LFM3-VL. Speech input
+  and output are not ported.
+- **d1-2B** (`LFM3D1`): yes/no, choice and score questions on text. Images and the
+  typed answers are not ported. `LFM3 real models` compares it with LiquidAI's code.
 - **Recursive Flint** (`flint-int4`) with GLM-style tool calls.
 
 ## What was dropped when moving to 3.33.0
@@ -22,8 +28,9 @@ PrismML Bonsai models use, so there is no RunAnywhere build of MLX any more.
 - The LFM2-VL image token fix: upstream has the same fix.
 - The loader overload that took a list of weight files: upstream's loader picks
   the model's own files, and the backbone skips the decider's readout.
-- LFM3 Omni and d1-2B: upstream has its own LFM3 and LFM3-VL, and the port has to
-  be rewritten on top of them. The original is on `siddhesh/lfm3-mlx`.
+- The first LFM3 Omni and d1-2B port (`siddhesh/lfm3-mlx`, tag `3.31.14`). The one
+  above replaces it. The old d1-2B answers were wrong: they read the prompt only
+  forwards and left out the empty reasoning block that the model was trained with.
 
 ## Tags
 

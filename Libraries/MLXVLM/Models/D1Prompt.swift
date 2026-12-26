@@ -34,13 +34,26 @@ public enum D1Error: Error, LocalizedError {
 }
 
 public struct D1Prompt: Sendable {
+    /// What differs between the D1 checkpoints' prompts.
+    public struct Format: Sendable {
+        /// Text between the assistant header and the answer slot.
+        public let lead: String
+        /// Codes past 26 options: `A`…`Z`, `AA`, `AB`… instead of `00`, `01`…
+        public let usesLetterPairs: Bool
+
+        public init(lead: String = "", usesLetterPairs: Bool = false) {
+            self.lead = lead
+            self.usesLetterPairs = usesLetterPairs
+        }
+    }
+
     public let text: String
     public let tokenGroups: [[Int]]
     public let labels: [String]
 
     public init(
         state: String?, question: D1Question, tokenizer: any Tokenizer,
-        imageMarkup: String = ""
+        imageMarkup: String = "", format: Format = .init()
     ) throws {
         let body: String
         switch question {
@@ -59,7 +72,8 @@ public struct D1Prompt: Sendable {
                     "Choice options must be nonempty and have unique labels.")
             }
             labels = options.map(\.label)
-            let aliases = try Self.aliases(labels, tokenizer: tokenizer)
+            let aliases = try Self.aliases(
+                labels, usesLetterPairs: format.usesLetterPairs, tokenizer: tokenizer)
             tokenGroups = aliases.map { alias in
                 [alias.id]
                     + Self.singleTokens([" \(alias.code)"], tokenizer: tokenizer).filter {
@@ -90,7 +104,7 @@ public struct D1Prompt: Sendable {
         }
         let stateBody = state.map { "\($0)\n\n\nQUESTION:\n" } ?? ""
         text =
-            "\(tokenizer.bosToken ?? "")<|im_start|>user\n\(imageMarkup)\(stateBody)\(body)<|im_end|>\n<|im_start|>assistant\n"
+            "\(tokenizer.bosToken ?? "")<|im_start|>user\n\(imageMarkup)\(stateBody)\(body)<|im_end|>\n<|im_start|>assistant\n\(format.lead)"
     }
 
     private static func singleTokens(_ forms: [String], tokenizer: any Tokenizer) -> [Int] {
@@ -102,11 +116,12 @@ public struct D1Prompt: Sendable {
         }
     }
 
-    private static func aliases(_ labels: [String], tokenizer: any Tokenizer) throws
-        -> [(code: String, id: Int)]
-    {
+    private static func aliases(
+        _ labels: [String], usesLetterPairs: Bool, tokenizer: any Tokenizer
+    ) throws -> [(code: String, id: Int)] {
         let trimmed = labels.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         let letters = (65 ... 90).map { String(UnicodeScalar($0)!) }
+        let letterPairs = letters.flatMap { first in letters.map { first + $0 } }
         let native = trimmed.allSatisfy {
             $0.unicodeScalars.count == 1
                 && $0.unicodeScalars.allSatisfy(CharacterSet.letters.contains)
@@ -116,12 +131,14 @@ public struct D1Prompt: Sendable {
             ? trimmed
             : labels.count <= 26
                 ? Array(letters.prefix(labels.count))
-                : labels.indices.map { String(format: "%02d", $0) }
+                : usesLetterPairs
+                    ? Array((letters + letterPairs).prefix(labels.count))
+                    : labels.indices.map { String(format: "%02d", $0) }
         let fallback =
             letters + (0 ..< 100).map { String(format: "%02d", $0) }
             + (97 ... 122).map { String(UnicodeScalar($0)!) }
             + (0 ..< 200).map { "#\($0)" }
-            + letters.flatMap { first in letters.map { first + $0 } }
+            + letterPairs
         var used = Set<Int>()
         return try codes.map { code in
             for candidate in [code] + fallback {

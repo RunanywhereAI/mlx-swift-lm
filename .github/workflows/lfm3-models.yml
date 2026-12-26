@@ -1,0 +1,64 @@
+name: LFM3 real models
+
+# Runs the LFM3 Omni and d1-2B checkpoints, and compares d1-2B with LiquidAI's own
+# code. It downloads about 8 GB, so it only runs for branches that change LFM3.
+on:
+  push:
+    branches: ["feat/lfm3-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Run LiquidAI's code
+        run: |
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install "transformers>=5.19" pillow accelerate
+          python tools/lfm3-d1-reference.py d1-reference.json
+      - uses: actions/upload-artifact@v5
+        with:
+          name: d1-reference
+          path: d1-reference.json
+
+  mac:
+    needs: reference
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      TEST_RUNNER_DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      TEST_RUNNER_LFM3_D1_MODEL_PATH: ${{ github.workspace }}/models/d1
+      TEST_RUNNER_LFM3_D1_REFERENCE_PATH: ${{ github.workspace }}/d1-reference.json
+      TEST_RUNNER_LFM3_OMNI_MODEL_PATH: ${{ github.workspace }}/models/omni
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v6
+        with:
+          name: d1-reference
+      - name: Download the models
+        run: |
+          python3 -m venv venv
+          venv/bin/pip install huggingface_hub
+          venv/bin/hf download LiquidAI/d1-2B-MLX-8bit --local-dir models/d1 \
+            --revision 3247d0483b11e5da31fa10e7979c23252fbe3580
+          venv/bin/hf download LiquidAI/LFM3-Omni-2B-MLX-4bit --local-dir models/omni
+      - name: Install the Metal toolchain
+        run: xcodebuild -downloadComponent MetalToolchain
+      - name: Build
+        run: |
+          xcodebuild build-for-testing -skipPackagePluginValidation -skipMacroValidation \
+            -scheme mlx-swift-lm-Package -destination 'platform=macOS'
+      - name: Test
+        run: |
+          xcodebuild test-without-building -skipPackagePluginValidation -skipMacroValidation \
+            -scheme mlx-swift-lm-Package -destination 'platform=macOS' \
+            -only-testing:MLXLMTests/LFM3RealModelTests

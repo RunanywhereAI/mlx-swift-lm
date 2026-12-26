@@ -2,8 +2,10 @@
 
 This fork follows the stable releases of `ml-explore/mlx-swift-lm` and adds the
 models the RunAnywhere SDK needs that upstream does not have. It depends on
-`ml-explore/mlx-swift` directly: upstream MLX now has the 1-bit quantization the
-PrismML Bonsai models use, so there is no RunAnywhere build of MLX any more.
+`RunanywhereAI/mlx-swift`, which is upstream plus faster 1-bit kernels for the
+PrismML Bonsai models. The SDK, this package and our `mlx-audio-swift` must all
+name that repository, because SwiftPM allows only one URL per package. Tags
+`3.33.100` and `3.33.101` used upstream MLX, without those kernels.
 
 ## What this fork adds on top of upstream 3.33.0
 

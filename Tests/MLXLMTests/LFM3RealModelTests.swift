@@ -111,6 +111,17 @@ final class LFM3RealModelTests: XCTestCase {
                 XCTAssertEqual(value, wanted, accuracy: 0.02, item.id)
             }
         }
+
+        // Log odds shrink with the temperature.
+        func logOdds(temperature: Double) throws -> Double {
+            let answer = try model.decide(
+                DecisionRequest(state: reference.state, questions: [reference.cases[0].question]),
+                temperature: temperature
+            ).answers[0]
+            return log(answer.probabilities[1] / answer.probabilities[0])
+        }
+        XCTAssertEqual(
+            try logOdds(temperature: 1), 4 * (try logOdds(temperature: 4)), accuracy: 0.01)
     }
 
     func testOmniAnswersFromTextAndImage() async throws {

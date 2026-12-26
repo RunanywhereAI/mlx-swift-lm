@@ -40,7 +40,10 @@ public final class LFM3D1 {
             promptFormat: configuration.promptFormat)
     }
 
-    public func decide(_ request: DecisionRequest) throws -> DecisionResponse {
+    /// - Parameter temperature: replaces the checkpoint's calibration temperature.
+    public func decide(_ request: DecisionRequest, temperature: Double? = nil) throws
+        -> DecisionResponse
+    {
         guard !request.questions.isEmpty else {
             throw DecisionError.invalidRequest("at least one question is required")
         }
@@ -50,10 +53,13 @@ public final class LFM3D1 {
         guard request.images.isEmpty else {
             throw DecisionError.invalidRequest("d1 on LFM3 reads text only")
         }
+        let calibration = try temperature.map { try D1Calibration(temperature: $0) }
+            ?? self.calibration
         var answers: [DecisionAnswer] = []
         var inputTokens = 0
         for question in request.questions {
-            let (answer, tokenCount) = try decide(question, state: request.state)
+            let (answer, tokenCount) = try decide(
+                question, state: request.state, calibration: calibration)
             answers.append(answer)
             inputTokens += tokenCount
         }
@@ -62,9 +68,9 @@ public final class LFM3D1 {
             usage: DecisionUsage(inputTokens: inputTokens, sequences: answers.count))
     }
 
-    private func decide(_ question: DecisionQuestion, state: String) throws
-        -> (answer: DecisionAnswer, tokenCount: Int)
-    {
+    private func decide(
+        _ question: DecisionQuestion, state: String, calibration: D1Calibration
+    ) throws -> (answer: DecisionAnswer, tokenCount: Int) {
         let d1Question = try D1Question(question)
         let (prompt, tokens) = try encode(state: state, question: d1Question)
         guard tokens.count <= Self.maximumPromptTokens else {

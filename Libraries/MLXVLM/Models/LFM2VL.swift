@@ -1425,6 +1425,7 @@ public struct LFM2VLProcessorConfiguration: Codable, Sendable {
         _encoderPatchSize = try container.decodeIfPresent(Int.self, forKey: ._encoderPatchSize)
         _maxTiles = try container.decodeIfPresent(Int.self, forKey: ._maxTiles)
         _downsampleFactor = try container.decodeIfPresent(Int.self, forKey: ._downsampleFactor)
+        _imageToken = try container.decodeIfPresent(String.self, forKey: ._imageToken)
     }
 
     private enum D1ProcessorKeys: String, CodingKey {

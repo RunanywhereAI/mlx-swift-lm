@@ -196,7 +196,7 @@ extension VLMModelFactory {
         let data = try Data(contentsOf: directory.appendingPathComponent("config.json"))
         let model = try await typeRegistry.createModel(configuration: data, modelType: "d1_omni")
         guard let model = model as? D1Omni else { throw D1OmniError.invalidConfiguration }
-        try loadWeights(modelDirectory: directory, model: model)
+        try await loadWeights(modelDirectory: directory, model: model)
         return model
     }
 }

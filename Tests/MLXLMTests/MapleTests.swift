@@ -64,7 +64,7 @@ final class MapleTests: XCTestCase {
         let sanitized = model.sanitize(weights: [
             "lm_head_flash.weight": MLXArray.zeros([1]),
             "\(rowAlphaPrefix).weight": MLXArray.zeros([8, 8]),
-            "\(rowAlphaPrefix).row_alpha": MLXArray([0.25, 0.5]),
+            "\(rowAlphaPrefix).row_alpha": MLXArray([0.25, 0.5] as [Float]),
             "\(prefix).experts.0.gate_proj.weight": MLXArray.zeros([4, 8]),
             "\(prefix).experts.1.gate_proj.weight": MLXArray.ones([4, 8]),
         ])

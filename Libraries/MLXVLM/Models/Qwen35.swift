@@ -1995,7 +1995,8 @@ public class Qwen35: Module, VLMModel {
     }
 
     public var excludedCheckpointNamespaces: [String] {
-        Qwen35CheckpointPolicy.excludedTargetNamespaces
+        // A joint decider keeps its readout, a lone top-level `weight`, beside this backbone.
+        Qwen35CheckpointPolicy.excludedTargetNamespaces + ["weight"]
     }
 
     public func prepareCheckpoint(_ checkpoint: ModelCheckpoint) throws -> ModelCheckpoint {

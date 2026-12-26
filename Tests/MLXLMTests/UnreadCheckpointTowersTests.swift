@@ -48,13 +48,15 @@ struct UnreadCheckpointTowersTests {
             ], loading: model)
     }
 
-    @Test func qwen35VLMSkipsMTP() throws {
+    /// `weight` is the readout of a joint decider, which has this model as its backbone.
+    @Test func qwen35VLMSkipsMTPAndDeciderReadout() throws {
         let model = MLXVLM.Qwen35(
             try decode(
                 MLXVLM.Qwen35Configuration.self,
                 #"{"model_type": "qwen3_5", "text_config": \#(qwen35TextConfigJSON), "#
                     + #""vision_config": \#(qwen35VisionConfigJSON)}"#))
-        try expectUnread(["mtp.fc.weight", "language_model.mtp.norm.weight"], loading: model)
+        try expectUnread(
+            ["mtp.fc.weight", "language_model.mtp.norm.weight", "weight"], loading: model)
     }
 }
 

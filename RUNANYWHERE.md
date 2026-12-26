@@ -13,14 +13,15 @@ PrismML Bonsai models use, so there is no RunAnywhere build of MLX any more.
   `MLXLMCommon/Decision`, the Clef joint head and the pplx deciders on Qwen3.5,
   D1 3B on LFM2-VL, D1 Omni, and the GLiNER classifier.
 - **Qwen3.5-VL hooks for the deciders**: bidirectional attention, hidden states,
-  and checkpoints saved from the bare `Qwen3_5Model`.
+  checkpoints saved from the bare `Qwen3_5Model`, and a loader that skips the
+  decider's readout tensor.
 - **Recursive Flint** (`flint-int4`) with GLM-style tool calls.
 
 ## What was dropped when moving to 3.33.0
 
 - The LFM2-VL image token fix: upstream has the same fix.
-- The loader overload that took a list of weight files: upstream's loader already
-  skips files that are not part of the model.
+- The loader overload that took a list of weight files: upstream's loader picks
+  the model's own files, and the backbone skips the decider's readout.
 - LFM3 Omni and d1-2B: upstream has its own LFM3 and LFM3-VL, and the port has to
   be rewritten on top of them. The original is on `siddhesh/lfm3-mlx`.
 

@@ -407,7 +407,7 @@ public final class Qwen35JointDecider: @unchecked Sendable {
         let backbone = Qwen35(try JSONDecoder().decode(Qwen35Configuration.self, from: configData))
         let quantization = try JSONDecoder().decode(QuantizationHolder.self, from: configData)
         let readoutURL = directory.appending(component: readoutFile)
-        // Picks only the backbone's own files, so not `readout.safetensors`.
+        // The backbone skips the readout tensor, however the weight files are named.
         try await loadWeights(
             modelDirectory: directory, model: backbone, quantization: quantization.quantization)
 

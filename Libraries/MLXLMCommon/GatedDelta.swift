@@ -405,8 +405,11 @@ public func gatedDeltaUpdate(
     // `!training` here, as the Python model does with `use_kernel`.
     //
     // The MLXFast kernel has a gradient and is faster than both, so the
-    // layouts it supports take it in training and in inference.
-    if hasFastGatedDelta(q: q, v: v, mask: mask) {
+    // layouts it supports take it in training and in prefill. A single decode
+    // step is the exception: the casts and extra dispatches cost more than the
+    // step itself, so generation keeps the custom kernel for it.
+    let isDecodeStep = useKernel && q.dim(1) == 1
+    if !isDecodeStep, hasFastGatedDelta(q: q, v: v, mask: mask) {
         return fastGatedDelta(q: q, k: k, v: v, g: g, beta: beta, state: state)
     }
     if useKernel, GatedDeltaKernelManager.shared.kernel != nil, Dk % 32 == 0 {

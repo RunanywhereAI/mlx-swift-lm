@@ -311,6 +311,35 @@ public class GatedDeltaTests: XCTestCase {
         XCTAssertLessThan(relativeDrift(stateFast, stateKernel), 1e-3)
     }
 
+    /// Generating one step at a time must continue a prefill without a jump.
+    ///
+    /// Prefill runs the MLXFast kernel and a single decode step runs the custom
+    /// kernel, so the state crosses from one to the other at the first token.
+    func testGatedDeltaDecodeStepsMatchThePrefill() throws {
+        let T = 24
+        let prefill = 16
+        let inputs = makeQwen35Inputs(T: T)
+        func run(_ steps: Range<Int>, state: MLXArray?) -> (MLXArray, MLXArray) {
+            gatedDeltaUpdate(
+                q: inputs.q[0..., steps], k: inputs.k[0..., steps], v: inputs.v[0..., steps],
+                a: inputs.a[0..., steps], b: inputs.b[0..., steps],
+                aLog: inputs.aLog, dtBias: inputs.dtBias, state: state)
+        }
+
+        let (yWhole, stateWhole) = run(0 ..< T, state: nil)
+        var (y, state) = run(0 ..< prefill, state: nil)
+        var outputs = [y]
+        for step in prefill ..< T {
+            (y, state) = run(step ..< step + 1, state: state)
+            outputs.append(y)
+        }
+
+        XCTAssertEqual(y.dtype, .bfloat16)
+        XCTAssertEqual(state.dtype, .float32)
+        XCTAssertLessThan(relativeDrift(concatenated(outputs, axis: 1), yWhole), 1e-2)
+        XCTAssertLessThan(relativeDrift(state, stateWhole), 1e-3)
+    }
+
     /// A decay just below 1 must still decay the state.
     ///
     /// In bf16, 0.999 rounds to 1. mlx core casts `g` to the dtype of `q`, so

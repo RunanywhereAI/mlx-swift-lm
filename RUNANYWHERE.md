@@ -6,6 +6,8 @@ models the RunAnywhere SDK needs that upstream does not have. It depends on
 PrismML Bonsai models. The SDK, this package and our `mlx-audio-swift` must all
 name that repository, because SwiftPM allows only one URL per package. Tags
 `3.33.100` and `3.33.101` used upstream MLX, without those kernels.
+Tags `3.33.102` to `3.33.104` pin mlx-swift `0.33.100`, which runs MLX's debug
+checks in release apps and halves decoding speed; use `3.33.105` or later.
 
 ## What this fork adds on top of upstream 3.33.0
 
@@ -23,6 +25,9 @@ name that repository, because SwiftPM allows only one URL per package. Tags
   and output are not ported.
 - **d1-2B** (`LFM3D1`): yes/no, choice and score questions on text. Images and the
   typed answers are not ported. `LFM3 real models` compares it with LiquidAI's code.
+- **Faster Qwen3.5 decoding**: a single decode step keeps the custom gated delta
+  kernel. Upstream #740 moved it to the MLXFast kernel, which is faster for prefill
+  but cost Qwen3.5 0.8B about 6% of its decoding speed on an M5 Max.
 - **Recursive Flint** (`flint-int4`) with GLM-style tool calls.
 
 ## What was dropped when moving to 3.33.0
